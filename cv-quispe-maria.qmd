@@ -1,23 +1,25 @@
 ---
-name: Victor Hugo
-surname: Baldera Chapoñan
-position: "Agronomist | Plant breeder"
-address: "Jr. Sachapuyos s/n, Chachapoyas 01001, Amazonas, Perú"
-email: "victorhugobalderachaponan@gmail.com"
-phone: "+51 901656762"
-github: Vyxugo
-orcid: 0009-0003-4321-7103
-googlescholar: IOjB55EAAAAJ 
-linkedin: Victor-Hugo Baldera-Chapoñan
-profilepic: "info/vh.jpeg"
+name: Neylit Jhojani
+surname: Yrigoin Cubas
+position: "Agricultural Engineering Student | Research Assistant"
+address: "Chachapoyas, Amazonas, Perú"
+email: "yrigoinneylit@gmail.com"
+phone: "+51 959985677"
+github:
+orcid:
+googlescholar:
+linkedin:
+profilepic: "info/neylit.jpeg"
 headcolor: "8C1E1E"
 format: awesomecv-pdf
-editor_options: 
+editor_options:
   chunk_output_type: console
-execute: 
+
+execute:
   warning: false
   echo: false
   message: false
+
 header-includes:
   - \usepackage{setspace}
   - \setstretch{1.25}
@@ -29,7 +31,7 @@ header-includes:
   - \usepackage{lastpage}
   - \pagestyle{fancy}
   - \fancyhf{}
-  - \fancyfoot[L]{\footnotesize Victor-Hugo Baldera-Chapoñan}
+  - \fancyfoot[L]{\footnotesize Neylit Jhojani Yrigoin Cubas}
   - \fancyfoot[C]{\footnotesize Curriculum Vitae \textperiodcentered\ \ifcase\month\or Jan\or Feb\or Mar\or Apr\or May\or Jun\or Jul\or Aug\or Sep\or Oct\or Nov\or Dic\fi\ \the\year}
   - \fancyfoot[R]{\footnotesize \thepage\ | \pageref{LastPage}}
   - \renewcommand{\headrulewidth}{0pt}
@@ -38,8 +40,7 @@ header-includes:
 
 ```{r setup}
 #| include: false
-
-source("_extensions/format_dates.R")
+source("_extensiones/format_dates.R")  
 source("http://inkaverse.com/setup.r")
 library(vitae)
 library(kableExtra)
@@ -53,7 +54,9 @@ params <- list(info = T
 ```
 
 ```{r}
-gs <- "https://docs.google.com/spreadsheets/d/1Lkj8TXjJVHGxdjzboMheFcp9HiUhxD5rDHiKN84uN1A/edit?gid=0#gid=0" %>% 
+library(googlesheets4)
+library(dplyr)
+gs <- "https://docs.google.com/spreadsheets/d/1Iu-2FA3M8SZVrGhyaieGGp5iCP6dPfwZkIvvuzUjSR0/edit?usp=sharing" %>% 
   as_sheets_id()
 
 cv <- gs %>% 
