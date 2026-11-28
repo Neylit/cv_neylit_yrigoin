@@ -40,8 +40,11 @@ header-includes:
 
 ```{r setup}
 #| include: false
-source("_extensiones/format_dates.R")  
-source("http://inkaverse.com/setup.r")
+
+if (file.exists("_extensions/format_dates.R")) {
+  source("_extensions/format_dates.R")
+}
+source("https://inkaverse.com/setup.r")
 library(vitae)
 library(kableExtra)
 
