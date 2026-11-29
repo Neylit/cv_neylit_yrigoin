@@ -1,0 +1,417 @@
+---
+name: Neylit Jhojani
+surname: Yrigoin Cubas
+position: "Estudiante de Ingeniería Agrónoma | Diseño experimental y análisis de datos"
+address: "Caserío Huamboya, distrito de Lonya Grande, Amazonas, Perú"
+email: "yrigoinneylit@gmail.com"
+phone: "+51 959985677"
+# Completar si los tienes (no vienen en el Sheet); si no, déjalos comentados:
+# github: "usuario-de-github"
+# orcid: 0000-0000-0000-0000
+# linkedin: "tu-usuario-de-linkedin"
+profilepic: "foto.jpg"
+headcolor: "8C1E1E"
+format: awesomecv-pdf
+editor_options:
+  chunk_output_type: console
+execute:
+  eval: true
+  warning: false
+  echo: false
+  message: false
+include-in-header: header-name.tex
+header-includes:
+  - \usepackage{setspace}
+  - \setstretch{1.25}
+  - \usepackage[dvipsnames]{xcolor}
+  - \usepackage[none]{hyphenat}
+  - \usepackage{pdfpages}
+  - \usepackage{datetime}
+  - \usepackage{fancyhdr}
+  - \usepackage{lastpage}
+  - \pagestyle{fancy}
+  - \fancyhf{}
+  - \fancyfoot[L]{\footnotesize Neylit-Jhojani-Yrigoin-Cubas}
+  - \fancyfoot[C]{\footnotesize Curriculum Vitae \textperiodcentered\ \ifcase\month\or Ene\or Feb\or Mar\or Abr\or May\or Jun\or Jul\or Ago\or Sep\or Oct\or Nov\or Dic\fi\ \the\year}
+  - \fancyfoot[R]{\footnotesize \thepage\ | \pageref{LastPage}}
+  - \renewcommand{\headrulewidth}{0pt}
+  - \renewcommand{\footrulewidth}{0pt}
+---
+
+```{r setup}
+#| include: false
+
+source("_extensions/format_dates.R")
+source("http://inkaverse.com/setup.r")
+library(vitae)
+library(kableExtra)
+library(dplyr)
+library(tidyr)
+library(tibble)
+library(stringr)
+library(purrr)
+library(lubridate)
+library(googlesheets4)
+
+params <- list(info = T
+               , docs = T
+               , lg = "sp"
+               )
+
+# Ayudantes: fechas que vienen solo con el año (p. ej. "2026") y archivos sin nombre
+year_label <- function(s, e) {
+  y <- unique(c(substr(s, 1, 4), substr(e, 1, 4)))
+  y <- y[!is.na(y) & nzchar(y)]
+  paste(y, collapse = "–")
+}
+
+to_date <- function(x) {
+  x <- ifelse(grepl("^\\d{4}$", x), paste0(x, "-01-01"), x)
+  as.Date(x)
+}
+
+pat <- function(x) {
+  x <- unique(x[!is.na(x) & nzchar(x)])
+  paste(x, collapse = "|")
+}
+
+# https://quarto-vitae.github.io/
+```
+
+```{r}
+gs <- "https://docs.google.com/spreadsheets/d/1Iu-2FA3M8SZVrGhyaieGGp5iCP6dPfwZkIvvuzUjSR0/edit?gid=1447731481#gid=1447731481" %>%
+  as_sheets_id()
+
+cv <- gs %>%
+  range_read("cv-sp", col_types = "c") %>%
+  filter(toupper(CHECK) %in% "X") %>%
+  mutate(across(where(is.character), trimws)) %>%
+  mutate(YR_ONLY = grepl("^\\d{4}$", replace_na(START, "")) |
+                   grepl("^\\d{4}$", replace_na(END, "")),
+         YEARS = map2_chr(START, END, year_label)) %>%
+  mutate(across(c(START, END), to_date)) %>%
+  format_dates(language = params$lg) %>%
+  mutate(DATES = if_else(YR_ONLY, YEARS, DATES),
+         DATES = if_else(is.na(START) & is.na(END), "", DATES)) %>%
+  mutate(across(where(is.character), ~ replace_na(.x, "")))
+
+info <- gs %>%
+  range_read("info", col_types = "c") %>%
+  filter(lg %in% c("bt", params$lg)) %>%
+  select(!lg) %>%
+  deframe() %>%
+  as.list()
+```
+
+# Perfil profesional
+
+```{r, results='asis'}
+cat(info$PROFILE_CV)
+```
+
+## Intereses de investigación
+
+```{r, results='asis'}
+cat("\\begin{center}\n\\textbf{|>} ",
+    gsub("\\s*\\|\\s*", ", ", info$INTEREST),
+    " \\textbf{<|}\n\\end{center}\n")
+```
+
+# Grados Académicos
+
+::: {.entries style="detailed"}
+```{r}
+education <- cv %>%
+  filter(grepl("education", CODE)) %>%
+  filter(!grepl("1000", CODE))
+
+education %>%
+  detailed_entries(with = POSITION
+                   , what = INSTITUTION
+                   , where = LOCATION
+                   , when = DATES
+                   , why = INFORMATION
+                   )
+```
+:::
+
+# Certificaciones
+
+::: {.entries style="detailed"}
+```{r}
+certifications <- cv %>%
+  filter(grepl("certifications", CODE))
+
+certifications %>%
+  detailed_entries(with = INFORMATION
+                 , what = INSTITUTION
+                 , where = LOCATION
+                 , when = DATES
+                 )
+```
+:::
+
+# Habilidades
+
+```{r, results='asis'}
+skills <- gs %>%
+  range_read("skills")
+
+tex <- function(x) {
+  x <- gsub("([&%$#_])", "\\\\\\1", x)
+  gsub("\\s*\\|\\s*", ", ", x)
+}
+
+cat("\\begin{cvskills}\n")
+cat(paste0("\\cvskill{", tex(skills$SKILL), "}{", tex(skills$DESCRIPTION), "}"
+           , collapse = "\n"))
+cat("\n\\end{cvskills}\n")
+```
+
+# Proyectos y trabajos del curso
+
+::: {.entries style="detailed"}
+```{r}
+projects <- cv %>%
+  filter(grepl("projects", CODE))
+
+projects %>%
+  detailed_entries(what = POSITION
+                   , when = DATES
+                   , with = INSTITUTION
+                   , where = LOCATION
+                   , why = INFORMATION
+                   )
+```
+:::
+
+# Participación en eventos científicos y académicos
+
+## Asistente
+
+::: {.entries style="detailed"}
+```{r}
+asistente <- cv %>%
+  filter(grepl("courses", CODE)) %>%
+  filter(grepl("Asistente", POSITION)) %>%
+  filter(dplyr::coalesce(END, START) >= (Sys.Date() - years(5)))
+
+asistente %>%
+  detailed_entries(with = INSTITUTION
+                 , what = INFORMATION
+                 , where = LOCATION
+                 , when = DATES
+                 )
+```
+:::
+
+## Colaboración en la organización
+
+::: {.entries style="detailed"}
+```{r}
+organizador <- cv %>%
+  filter(grepl("events", CODE)) %>%
+  filter(dplyr::coalesce(END, START) >= (Sys.Date() - years(5)))
+
+organizador %>%
+  detailed_entries(with = INSTITUTION
+                 , what = INFORMATION
+                 , why = POSITION
+                 , where = LOCATION
+                 , when = DATES
+                 )
+```
+:::
+
+# Reconocimientos y Honores
+
+::: {.entries style="detailed"}
+```{r}
+honors <- cv %>%
+  filter(grepl("honors", CODE)) %>%
+  filter(dplyr::coalesce(END, START) >= (Sys.Date() - years(5))) %>%
+  mutate(INFO = trimws(paste(INFORMATION, DESCRIPTION)))
+
+honors %>%
+  detailed_entries(with = POSITION
+                 , what = INSTITUTION
+                 , why = INFO
+                 , where = LOCATION
+                 , when = DATES
+                 )
+```
+:::
+
+```{r, eval=!params$docs}
+knitr::knit_exit()
+```
+
+<!-- info -->
+
+```{r results='asis', eval= params$info}
+
+library(tidyverse)
+
+flatten_dir <- "flattened_pdfs"
+
+if (!dir.exists(flatten_dir)) {
+  dir.create(flatten_dir)
+}
+
+flatten_pdfs <- function(pattern, path = ".") {
+
+  if (!nzchar(pattern)) return(character(0))
+
+  files <- list.files(
+    path = path,
+    full.names = TRUE,
+    recursive = TRUE,
+    pattern = pattern
+  ) %>%
+    normalizePath(winslash = "/", mustWork = TRUE) %>%
+    unique() %>%
+    discard(~ str_detect(.x, "/flattened_pdfs/"))
+
+  purrr::map_chr(files, function(x) {
+
+    flat <- file.path(
+      flatten_dir,
+      basename(x)
+    )
+
+    # Aplana anotaciones con qpdf; si qpdf no está instalado o falla, copia el PDF tal cual
+    try(suppressWarnings(system2(
+      "qpdf",
+      c(
+        "--flatten-annotations=all",
+        shQuote(x),
+        shQuote(flat)
+      ),
+      stdout = FALSE, stderr = FALSE
+    )), silent = TRUE)
+
+    if (!file.exists(flat)) file.copy(x, flat, overwrite = TRUE)
+
+    normalizePath(
+      flat,
+      winslash = "/",
+      mustWork = TRUE
+    )
+  })
+}
+
+files <- list.files(
+  path = ".",
+  full.names = TRUE,
+  recursive = TRUE,
+  pattern = "\\.pdf$"
+) %>%
+  discard(~ str_detect(.x, "/flattened_pdfs/"))
+
+img2print <- files %>%
+  keep(str_detect(., "info|CV|dni")) %>%
+  enframe(value = "path") %>%
+  mutate(
+    name = basename(gsub("\\.pdf$", "", path)),
+    path = gsub("^\\./", "", path),
+    sort = case_when(
+      grepl("dni", name) ~ 1,
+      grepl("ruc", name) ~ 2,
+      grepl("rnp", name) ~ 3
+    )
+  ) %>%
+  arrange(sort) %>%
+  drop_na(sort) %>%
+  mutate(
+    chunk = paste0(
+      "\\includepdf[pagecommand={}, scale=1, pages={-}]{",
+      path,
+      "}"
+    )
+  ) %>%
+  pull(chunk)
+
+cat(img2print, sep = "\n")
+```
+
+<!-- documents -->
+
+\setcounter{section}{0}
+\newpage
+
+\begin{center}
+    \vspace*{\fill}
+    \section{Certificaciones}
+    \vspace*{\fill}
+\end{center}
+\newpage
+
+```{r results='asis'}
+img2print <- flatten_pdfs(pat(certifications$FILE)) %>%
+  enframe() %>%
+  mutate(chunk = paste0(
+      "\\includepdf[pagecommand={}, scale=0.9, pages={-}]{",
+      value,
+      "}"
+    )
+  ) %>%
+  pull(chunk)
+
+cat(img2print, sep = "\n")
+```
+
+```{r results='asis'}
+img2print <- flatten_pdfs(pat(asistente$FILE)) %>%
+  enframe() %>%
+  mutate(chunk = paste0(
+      "\\includepdf[pagecommand={}, scale=0.9, pages={-}]{",
+      value,
+      "}"
+    )
+  ) %>%
+  pull(chunk)
+
+cat(img2print, sep = "\n")
+```
+
+\begin{center}
+    \vspace*{\fill}
+    \section{Colaboración en la organización}
+    \vspace*{\fill}
+\end{center}
+\newpage
+
+```{r results='asis'}
+img2print <- flatten_pdfs(pat(setdiff(organizador$FILE, asistente$FILE))) %>%
+  enframe() %>%
+  mutate(chunk = paste0(
+      "\\includepdf[pagecommand={}, scale=0.9, pages={-}]{",
+      value,
+      "}"
+    )
+  ) %>%
+  pull(chunk)
+
+cat(img2print, sep = "\n")
+```
+
+\begin{center}
+    \vspace*{\fill}
+    \section{Reconocimientos y Honores}
+    \vspace*{\fill}
+\end{center}
+\newpage
+
+```{r results='asis'}
+img2print <- flatten_pdfs(pat(honors$FILE)) %>%
+  enframe() %>%
+  mutate(chunk = paste0(
+      "\\includepdf[pagecommand={}, scale=0.9, pages={-}]{",
+      value,
+      "}"
+    )
+  ) %>%
+  pull(chunk)
+
+cat(img2print, sep = "\n")
+```
